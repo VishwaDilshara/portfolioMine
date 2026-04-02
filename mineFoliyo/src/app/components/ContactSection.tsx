@@ -1,6 +1,8 @@
 import { motion } from 'motion/react';
-import { Mail, Phone, MapPin, Github, Linkedin, Twitter, Send } from 'lucide-react';
-import { useState } from 'react';
+import { Mail, Phone, MapPin, Github, Linkedin, Twitter, Send, Loader } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import emailjs from '@emailjs/browser';
+import { toast } from 'sonner';
 
 const socialLinks = [
   { icon: Github, label: 'GitHub', url: 'https://github.com/VishwaDilshara' },
@@ -14,11 +16,36 @@ export function ContactSection() {
     email: '',
     message: '',
   });
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    emailjs.init(import.meta.env.VITE_EMAILJS_PUBLIC_KEY);
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Handle form submission
-    console.log('Form submitted:', formData);
+    setIsLoading(true);
+
+    try {
+      await emailjs.send(
+        import.meta.env.VITE_EMAILJS_SERVICE_ID,
+        import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
+        {
+          from_name: formData.name,
+          from_email: formData.email,
+          message: formData.message,
+          to_email: formData.email,
+        }
+      );
+
+      toast.success('Message sent successfully!');
+      setFormData({ name: '', email: '', message: '' });
+    } catch (error) {
+      toast.error('Failed to send message. Please try again.');
+      console.error('EmailJS Error:', error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -168,11 +195,21 @@ export function ContactSection() {
 
                 <button
                   type="submit"
-                  className="group w-full px-8 py-4 bg-gradient-to-r from-cyan-600 to-purple-600 rounded-lg overflow-hidden transition-all duration-300 hover:shadow-[0_0_30px_rgba(34,211,238,0.5)] hover:scale-[1.02] relative"
+                  disabled={isLoading}
+                  className="group w-full px-8 py-4 bg-gradient-to-r from-cyan-600 to-purple-600 rounded-lg overflow-hidden transition-all duration-300 hover:shadow-[0_0_30px_rgba(34,211,238,0.5)] hover:scale-[1.02] relative disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:scale-100"
                 >
                   <span className="relative z-10 flex items-center justify-center gap-2 text-white font-semibold">
-                    Send Message
-                    <Send className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                    {isLoading ? (
+                      <>
+                        <Loader className="w-5 h-5 animate-spin" />
+                        Sending...
+                      </>
+                    ) : (
+                      <>
+                        Send Message
+                        <Send className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                      </>
+                    )}
                   </span>
                   <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-cyan-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 </button>
